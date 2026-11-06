@@ -129,7 +129,7 @@ impl Config {
         }
     }
 
-    fn includes(&self) -> Result<Includes, String> {
+    pub fn includes(&self) -> Result<Includes, String> {
         let mut set = GlobSetBuilder::new();
         let mut negated = Vec::new();
         for pattern in &self.files.includes {
@@ -177,13 +177,15 @@ pub fn is_lua(path: &Path) -> bool {
     path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("lua"))
 }
 
-struct Includes {
+pub struct Includes {
     set: GlobSet,
     negated: Vec<bool>,
 }
 
 impl Includes {
-    fn is_match(&self, path: &Path) -> bool {
+    /// whether `path`, relative to the package root, is one flint should operate on
+    pub fn is_match(&self, path: &Path) -> bool {
+        let path = path.strip_prefix(".").unwrap_or(path);
         self.set.matches(path).into_iter().max().is_some_and(|i| !self.negated[i])
     }
 }
@@ -273,6 +275,9 @@ mod tests {
             ],
         );
         assert_eq!(files(&dir), ["init.lua", "vendor/keep.lua"]);
+        let includes = load(&dir).unwrap().includes().unwrap();
+        assert!(includes.is_match(Path::new("models/a.b3d")) && includes.is_match(Path::new("./models/a.b3d")));
+        assert!(!includes.is_match(Path::new("vendor/models/a.b3d")));
     }
 
     #[test]

@@ -65,6 +65,7 @@ pub(crate) const LUANTI_GLOBALS: &[&str] = &[
 pub fn run(flint: &crate::config::Config, write: bool) -> Result<(), String> {
     let linter = checker(Path::new("."), flint.selene()?, &flint.globals()?)?;
     let files = flint.files(Path::new("."), crate::config::is_lua)?;
+    let includes = flint.includes()?;
 
     let mut sources = codespan::Files::new();
     let color = if std::io::stderr().is_terminal() { ColorChoice::Auto } else { ColorChoice::Never };
@@ -153,7 +154,7 @@ pub fn run(flint: &crate::config::Config, write: bool) -> Result<(), String> {
                     continue;
                 }
             };
-            for problem in problems {
+            for problem in problems.into_iter().filter(|p| includes.is_match(&p.path)) {
                 let fixable = problem.fix.is_some();
                 if let Some(fix) = problem.fix.filter(|_| write) {
                     match fix.apply() {
