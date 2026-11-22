@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use selene_lib::lints::{AstContext, Context, Diagnostic, Lint, Severity};
 use selene_lib::CheckerConfig;
@@ -14,18 +14,24 @@ use crate::content_type::{self, ContentType};
 use crate::parsers::settings::Settings;
 use crate::parsers::{mod_conf, settingtypes_txt};
 
+mod definition_fields;
 mod deprecated_env;
 mod deprecated_function;
 mod legacy_physics_override;
+mod lua51;
+mod missing_file;
 pub(crate) mod minetest_domain;
 mod minetest_global;
 pub(crate) mod missing_settingtype;
+mod registration_prefix;
 mod unclosed_voxelmanip;
 
 /// the mod a linted file belongs to
 #[derive(Debug, Default)]
 pub struct ModInfo {
     pub name: String,
+    /// the mod's folder
+    pub dir: PathBuf,
     /// settings in the `settingtypes.txt` of the mod, and of the modpacks and game it's in
     pub settings: BTreeSet<String>,
     /// the highest `min_minetest_version` of the mod, and of the modpacks and game it's in
@@ -60,6 +66,7 @@ impl ModInfo {
             .and_then(|text| mod_conf::parse(&text).name)
             .or_else(|| dir.file_name().map(|n| n.to_string_lossy().into_owned()))?;
 
+        let mod_dir = dir.to_path_buf();
         let (mut settings, mut min_version) = (BTreeSet::new(), None);
         for (i, dir) in dir.ancestors().enumerate() {
             let kind = content_type::detect(dir);
@@ -76,7 +83,7 @@ impl ModInfo {
                 break;
             }
         }
-        Some(ModInfo { name, settings, min_version })
+        Some(ModInfo { name, dir: mod_dir, settings, min_version })
     }
 }
 
@@ -148,7 +155,11 @@ pub fn rules(config: &mut CheckerConfig<toml::Value>) -> Result<Vec<Box<dyn Rule
     ];
     rules.push(missing_settingtype::rule(config)?);
     rules.push(unclosed_voxelmanip::rule(config)?);
+    rules.push(registration_prefix::rule(config)?);
+    rules.push(missing_file::rule(config)?);
+    rules.push(lua51::rule(config)?);
     rules.extend(deprecated_function::rules(config)?);
+    rules.extend(definition_fields::rules(config)?);
     Ok(rules)
 }
 

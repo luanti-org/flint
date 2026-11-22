@@ -46,6 +46,39 @@ flint adds its own lints on top of selene's. they're configured the same way, in
 | `luanti_deprecated_get_look_yaw` | warn | `player:get_look_yaw()`, use `player:get_look_horizontal()` |
 | `luanti_deprecated_set_look_pitch` | warn | `player:set_look_pitch(radians)`, use `player:set_look_vertical(radians)`. fixable |
 | `luanti_deprecated_set_look_yaw` | warn | `player:set_look_yaw(radians)`, use `player:set_look_horizontal(radians)`. fixable |
+| `luanti_deprecated_object_alias` | warn | the old names of object methods, aliases since 0.4.16: `getpos`, `setpos`, `moveto`, `getvelocity`, `setvelocity`, `getacceleration`, `setacceleration`, `getyaw`, `setyaw`, `settexturemod` and `setsprite`, e.g. `obj:set_pos(pos)` instead of `obj:setpos(pos)`. fixable |
+| `luanti_deprecated_player_attribute` | warn | `player:set_attribute(key, value)` and `player:get_attribute(key)`, use `player:get_meta()`, added in 5.0. its `get_string` returns `""` rather than `nil` for a missing key |
+| `luanti_deprecated_itemstack_metadata` | warn | `stack:get_metadata()` and `stack:set_metadata(value)`, use `stack:get_meta()`, e.g. `stack:get_meta():get_string("")` |
+| `luanti_deprecated_setting` | warn | `core.setting_get`, `setting_set`, `setting_getbool`, `setting_setbool` and `setting_save`, use `core.settings:get(name)` and the rest, and `core.settings:write()` for `setting_save`. fixable where it's called |
+| `luanti_legacy_particle_arguments` | warn | `core.add_particle` and `core.add_particlespawner` with positional arguments, pass a definition table |
+| `luanti_legacy_set_sky` | warn | `player:set_sky(bgcolor, type, textures, clouds)`, pass a sky parameters table, added in 5.2 |
+| `luanti_deprecated_vector_new` | warn | `vector.new()`, use `vector.zero()`, and `vector.new(v)`, use `vector.copy(v)`, both added in 5.5. `vector.new()` is fixable when the mod's `min_minetest_version` is at least `5.5`. `vector.new(v)` isn't, as `vector.copy(nil)` errors where `vector.new(nil)` didn't |
+| `luanti_removed_nodeupdate` | deny | the `nodeupdate(pos)` and `nodeupdate_single(pos)` globals, removed in 5.0, use `core.check_for_falling(pos)` and `core.check_single_for_falling(pos)`. fixable |
+| `luanti_deprecated_hud_elem_type` | warn | `hud_elem_type` in a table, e.g. a HUD definition, use `type`, added in 5.9. fixable when the mod's `min_minetest_version` is at least `5.9` and the table has no `type` |
+| `luanti_removed_tile_images` | deny | `tile_images` and `special_materials` in a table, ignored since 5.6, use `tiles` and `special_tiles`. fixable, unless the table has the new name too |
+| `luanti_deprecated_texture_alpha` | warn | in a node definition, `alpha`, or `use_texture_alpha = true` or `false`, use `use_texture_alpha = "opaque"`, `"clip"` or `"blend"`, added in 5.4. fixable when the mod's `min_minetest_version` is at least `5.4`: `alpha` other than 255 becomes `"blend"`, and `true` becomes `"clip"` for the normal drawtype or `"blend"` for any other drawtype written as a string |
+| `luanti_deprecated_entity_properties` | warn | object properties, e.g. `visual` or `textures`, at the top of an entity definition, move them into `initial_properties` |
+| `luanti_deprecated_get_sky` | warn | `player:get_sky()` without `true`, and `player:get_sky_color()`, use `player:get_sky(true)`, added in 5.6, e.g. `player:get_sky(true).sky_color` |
+| `luanti_deprecated_bone_position` | warn | `obj:set_bone_position(bone, position, rotation)` and `obj:get_bone_position(bone)`, use `obj:set_bone_override(bone, override)` and `obj:get_bone_override(bone)`, added in 5.9. overrides take rotations in radians, not degrees |
+| `luanti_deprecated_perlin_noise` | warn | `core.get_perlin_map`, `PerlinNoise` and `PerlinNoiseMap`, renamed `core.get_value_noise_map`, `ValueNoise` and `ValueNoiseMap` in 5.12. fixable when the mod's `min_minetest_version` is at least `5.12` |
+| `luanti_deprecated_particle_fields` | warn | `vel` and `acc` in a particle definition, use `velocity` and `acceleration`. fixable, unless the table has the new name too |
+| `luanti_deprecated_tile_image` | warn | `image` in a tile of a node definition, e.g. `tiles = { { image = "a.png" } }`, use `name`. fixable, unless the tile has `name` too |
+| `luanti_registration_prefix` | deny | an item, entity or LBM name that doesn't start with the mod's name and `:`, or with `:` to register under another name, or that has characters other than letters, digits and `_` after the prefix, e.g. `core.register_node("othermod:stone", def)`. the engine errors on these. only names written as strings are checked |
+| `luanti_missing_file` | deny | `dofile`, `core.register_async_dofile` or `core.register_mapgen_script` of a file in the mod that doesn't exist, or only exists with different upper and lower case, which works on Windows but nowhere else. see [missing files](#missing-files) for which paths are followed |
+| `luanti_lua51_compat` | warn | LuaJIT extensions that break when Luanti is built with Lua 5.1: `goto` and labels, the `\x`, `\z` and `\u{...}` escapes, `LL`, `ULL` and `i` number suffixes, `xpcall` with arguments for the function, and `require` of LuaJIT modules like `ffi`. functions Lua 5.1 lacks, like `table.unpack`, are reported by selene's `incorrect_standard_library_use`. `bit` and `string.pack` are fine, Luanti provides them on both |
+
+node, entity and particle definitions are only recognized when the table is written straight into `core.register_node`, `core.override_item`, `core.register_entity` or `core.add_particle`. a method lint is skipped in a file that defines a function or field of that name itself, e.g. `function mob:getpos()`, as it belongs to something other than an engine object.
+
+### Missing files
+
+the path has to be the mod's own folder joined with strings. `core.get_modpath` of the mod's name or of `core.get_current_modname()`, `DIR_DELIM`, and locals or fields like `mymod.path` assigned once in the same file are followed, e.g.
+
+```lua
+local modpath = core.get_modpath(core.get_current_modname())
+dofile(modpath .. "/src/items.lua")
+```
+
+paths built from anything else are skipped, as are paths the file also opens with `io.open`, e.g. to check whether an optional file exists first.
 
 ## Package lints
 
@@ -68,6 +101,7 @@ these check a package's files rather than its Lua, for the package being linted 
 | `luanti_legacy_b3d_model` | warn | a mod's `models/**/*.b3d`. the fix converts them to glTF `.glb` like [`flint convert`](../convert/#models-to-gltf), and replaces `"name.b3d"` strings with `"name.glb"` in the Lua of the mod, or of the game or modpack it's in. see [below](#b3d-and-x-models) for when it's fixable |
 | `luanti_legacy_x_model` | warn | a mod's `models/**/*.x`, fixed the same way as `luanti_legacy_b3d_model` |
 | `luanti_minetest_domain` | warn | a `minetest.net` domain in the package's text files other than Lua, e.g. `mod.conf`, `settingtypes.txt`, `README.md`, `.po` files or `LICENSE`. hidden files and folders are skipped. the fix replaces it with `luanti.org`. it's the same lint as the [Luanti lint](#luanti-lints) for Lua, so one setting covers both |
+| `luanti_junk_file` | warn | a file Luanti never loads that would end up in ContentDB releases, as it isn't `export-ignore`d in `.gitattributes`: OS files like `Thumbs.db`, `desktop.ini`, `.DS_Store` and `._*`, backups like `*~`, `*.bak` and `*.swp`, image and model projects like `*.blend`, `*.xcf`, `*.psd`, `*.kra` and `*.svg`, audio other than `.ogg` and audio projects like `*.wav` and `*.aup3`, and archives like `*.zip`. `.gitignore`d files and hidden folders are skipped, and the `.gitattributes` files from the repository's root down are read. the fix adds a rule like `*.xcf export-ignore` to the `.gitattributes` of the game or modpack being linted, or of the mod, and doesn't delete anything |
 
 if an old file doesn't match what's already in the conf file or `.po`, it can't be fixed and nothing is changed. these can't be changed by filter comments, only in `[linter.lints]`.
 

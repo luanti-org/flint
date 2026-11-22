@@ -160,7 +160,7 @@ fn string_arguments(args: &FunctionArgs) -> Vec<Option<String>> {
     }
 }
 
-fn constant_string(expression: &Expression) -> Option<String> {
+pub(crate) fn constant_string(expression: &Expression) -> Option<String> {
     match expression {
         Expression::String(token) => lua_string(token),
         Expression::Parentheses { expression, .. } => constant_string(expression),

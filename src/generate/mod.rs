@@ -17,7 +17,7 @@ mod api_versions;
 mod conf;
 mod repo;
 mod settingtypes;
-mod strings;
+pub(crate) mod strings;
 mod translations;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, ValueEnum)]

@@ -54,7 +54,7 @@ fn text_files(dir: &Path, root: &Path, kind: ContentType) -> Result<Vec<PathBuf>
     Ok(found)
 }
 
-fn is_child_package(dir: &Path, root: &Path, kind: ContentType) -> bool {
+pub(super) fn is_child_package(dir: &Path, root: &Path, kind: ContentType) -> bool {
     let parent = match kind {
         ContentType::Modpack => root.to_path_buf(),
         ContentType::Game => root.join("mods"),

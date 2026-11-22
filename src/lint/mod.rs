@@ -53,8 +53,11 @@ pub(crate) const LUANTI_GLOBALS: &[&str] = &[
     "math.hypot",
     "math.round",
     "math.sign",
+    "string.pack",
+    "string.packsize",
     "string.split",
     "string.trim",
+    "string.unpack",
     "table.copy",
     "table.indexof",
     "table.insert_all",
@@ -611,7 +614,21 @@ print(1)
         assert_eq!(fix("print(core.get_node_group(n, g))\nlocal f = core.get_node_group"), "print(core.get_item_group(n, g))\nlocal f = core.get_item_group");
         assert_eq!(fix("print(core.setting_get_pos(\"a\"))"), "print(core.settings:get_pos(\"a\"))");
         assert_eq!(fix("local f = core.setting_get_pos"), "local f = core.setting_get_pos");
-        for code in ["print(p:get_look_pitch(), p:get_look_yaw(), o:get_entity_name())", "print(core.get_perlin(np))"] {
+        assert_eq!(fix("o:setpos(o:getpos())\no:setyaw(o:getyaw())"), "o:set_pos(o:get_pos())\no:set_yaw(o:get_yaw())");
+        assert_eq!(fix("core.setting_set(\"a\", core.setting_getbool(\"b\"))"), "core.settings:set(\"a\", core.settings:get_bool(\"b\"))");
+        assert_eq!(fix("print(vector.new(), vector.new(v))"), "print(vector.zero(), vector.new(v))");
+        assert_eq!(fix("nodeupdate(p)\nminetest.after(1, nodeupdate_single, p)"), "core.check_for_falling(p)\ncore.after(1, core.check_single_for_falling, p)");
+        let dir_new = dir_with("fix-deprecated-new", &[("mod.conf", "name = a\nmin_minetest_version = 5.12\n"), ("init.lua", "")]);
+        assert_eq!(
+            fixed(&dir_new, "local n = PerlinNoise(np)\nlocal m = core.get_perlin_map(np, s)\nlocal c = PerlinNoiseMap").0,
+            "local n = ValueNoise(np)\nlocal m = core.get_value_noise_map(np, s)\nlocal c = ValueNoiseMap"
+        );
+        for code in [
+            "print(p:get_look_pitch(), p:get_look_yaw(), o:get_entity_name())",
+            "print(core.get_perlin(np))",
+            "p:set_attribute(\"a\", s:get_metadata())",
+            "core.add_particle(p, v, a, 1, 1)",
+        ] {
             assert_eq!(fix(code), code);
         }
     }

@@ -2,6 +2,7 @@
 //! modern equivalents.
 
 pub(crate) mod legacy_txt;
+pub(crate) mod junk_files;
 mod minetest_domain;
 mod models;
 pub(crate) mod plural_forms;
@@ -27,6 +28,7 @@ pub struct Fix {
     writes: Vec<(PathBuf, Vec<u8>)>,
     replacements: Vec<(PathBuf, String, String)>,
     migrations: Vec<(PathBuf, PathBuf)>,
+    appends: Vec<(PathBuf, String)>,
 }
 
 impl Fix {
@@ -42,6 +44,10 @@ impl Fix {
         self.migrations.push((from.into(), into.into()));
     }
 
+    fn append_line(&mut self, path: impl Into<PathBuf>, line: impl Into<String>) {
+        self.appends.push((path.into(), line.into()));
+    }
+
     pub fn apply(self) -> Result<(), String> {
         for (path, content) in &self.writes {
             fs::write(path, content).map_err(|e| format!("cannot write {}: {e}", path.display()))?;
@@ -54,6 +60,20 @@ impl Fix {
             let text = fs::read_to_string(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
             fs::write(path, text.replace(from, to)).map_err(|e| format!("cannot write {}: {e}", path.display()))?;
             println!("replaced {from} with {to} in {}", path.display());
+        }
+        for (path, line) in &self.appends {
+            let text = read_optional(path)?.unwrap_or_default();
+            if text.lines().any(|existing| existing.trim() == line) {
+                continue;
+            }
+            let appended = crate::parsers::edit_normalized(&text, |mut text| {
+                if !text.is_empty() && !text.ends_with('\n') {
+                    text.push('\n');
+                }
+                text + line + "\n"
+            });
+            fs::write(path, appended).map_err(|e| format!("cannot write {}: {e}", path.display()))?;
+            println!("added `{line}` to {}", path.display());
         }
         for (from, into) in self.migrations {
             fs::remove_file(&from).map_err(|e| format!("cannot remove {}: {e}", from.display()))?;
@@ -87,6 +107,7 @@ const RULES: &[(&str, Check)] = &[
     (models::B3D_NAME, models::check_b3d),
     (models::X_NAME, models::check_x),
     (minetest_domain::NAME, minetest_domain::check),
+    (junk_files::NAME, junk_files::check),
 ];
 
 /// build every package lint, rejecting options for them in `config`
