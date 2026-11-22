@@ -29,6 +29,7 @@ pub struct Schematic {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct Node {
     pub name: u16,
+    pub prob: u8,
     pub force: bool,
     pub param2: u8,
 }
