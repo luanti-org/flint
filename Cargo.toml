@@ -11,6 +11,8 @@ full_moon = { version = "3.0", features = ["luajit"] }
 globset = "0.4"
 gltf-json = { version = "1.4.1", features = ["names"] }
 ignore = "0.4"
+# already in via oxipng, direct for schematics
+libdeflater = "1.26"
 optivorbis = "0.3"
 oxipng = { version = "10.2", default-features = false, features = ["parallel"] }
 polib = "0.3"

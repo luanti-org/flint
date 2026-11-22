@@ -10,14 +10,18 @@ pub(crate) mod b3d;
 pub(crate) mod build;
 pub(crate) mod gltf;
 mod nodebox;
+mod schematic;
 mod x;
 
-const SUPPORTED: &str = "`.b3d` and `.x` to `.gltf` or `.glb`, `.obj` to a node box `.lua`, and `.tr` to `.po`";
+const SUPPORTED: &str = "`.b3d` and `.x` to `.gltf` or `.glb`, `.obj` to a node box `.lua`, `.tr` to `.po`, and schematics between `.mts`, `.we`, aaschems `.lua` and blockexchange `.zip`";
 
 pub fn run(config: &Config, input: &Path, output: &Path, scale: Option<f64>) -> Result<(), String> {
     let extension = |path: &Path| path.extension().and_then(|e| e.to_str()).unwrap_or_default().to_ascii_lowercase();
     let (from, to) = (extension(input), extension(output));
-    if !matches!((from.as_str(), to.as_str()), ("b3d" | "x", "gltf" | "glb") | ("obj", "lua") | ("tr", "po")) {
+    let is_schematic = |e: &str| schematic::EXTENSIONS.contains(&e);
+    let supported = matches!((from.as_str(), to.as_str()), ("b3d" | "x", "gltf" | "glb") | ("obj", "lua") | ("tr", "po"))
+        || (is_schematic(&from) && is_schematic(&to));
+    if !supported {
         return Err(format!("cannot convert `.{from}` to `.{to}`, only {SUPPORTED}"));
     }
     if scale.is_some() && from != "obj" {
@@ -36,7 +40,13 @@ pub fn run(config: &Config, input: &Path, output: &Path, scale: Option<f64>) -> 
             .and_then(|lua| crate::format::format_code(&lua, config.stylua()?))
             .map(|lua| (lua.into_bytes(), Vec::new())),
         ("tr", "po") => text().and_then(|tr| translations::tr_to_po(input, &tr)).map(|po| (po.into_bytes(), Vec::new())),
-        _ => unreachable!("checked above"),
+        _ => {
+            let name = output.file_stem().map(|s| s.to_string_lossy()).unwrap_or_default();
+            schematic::convert(&from, &to, &data, &name).map(|(bytes, warnings)| {
+                let warnings = warnings.into_iter().map(|message| build::Warning { message, changes_model: true }).collect();
+                (bytes, warnings)
+            })
+        }
     };
     let (bytes, warnings) = converted.map_err(|e| format!("{}: {e}", input.display()))?;
 

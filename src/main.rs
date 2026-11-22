@@ -59,7 +59,7 @@ enum Commands {
         #[arg(long)]
         check: bool,
     },
-    /// Convert a file to another format: `.b3d` models to glTF (`.gltf`/`.glb`), `.obj` models to node boxes (`.lua`), and `.tr` translations to `.po`
+    /// Convert a file to another format: `.b3d` models to glTF (`.gltf`/`.glb`), `.obj` models to node boxes (`.lua`), `.tr` translations to `.po`, and schematics between `.mts`, WorldEdit `.we`, aaschems `.lua` and blockexchange `.zip`
     Convert {
         /// File to convert
         input: PathBuf,

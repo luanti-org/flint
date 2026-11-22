@@ -390,6 +390,7 @@ dependencies = [
  "globset",
  "gltf-json",
  "ignore",
+ "libdeflater",
  "mimalloc",
  "optivorbis",
  "oxipng",

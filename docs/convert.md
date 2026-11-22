@@ -11,19 +11,23 @@ flint convert models/mymod_monster.x models/mymod_monster.glb
 flint convert models/mymod_table.obj models/mymod_table.lua
 flint convert models/mymod_table.obj models/mymod_table.lua --scale 0.5
 flint convert locale/mymod.de.tr locale/mymod.de.po
+flint convert schems/house.we schematics/mymod_house.mts
+flint convert schematics/mymod_tree.mts schematics/mymod_tree.lua
+flint convert worlds/myworld/bxschems/castle.zip schematics/mymod_castle.mts
 ```
 
 | from | to | what's made |
 |---|---|---|
 | `.b3d`, `.x` | `.gltf`, `.glb` | a glTF model, see [models to glTF](#models-to-gltf) |
 | `.obj` | `.lua` | a node box of the model, see [obj to node box](#obj-to-node-box) |
+| `.mts`, `.we`, `.lua`, `.zip` | `.mts`, `.we`, `.lua`, `.zip` | a schematic, see [schematics](#schematics) |
 | `.tr` | `.po` | gettext translations, the same as the fix of [`luanti_legacy_tr_translation`](../lint/#package-lints). the file must be named `<textdomain>.<lang>.tr` |
 
 | option | purpose |
 |---|---|
 | `--scale` | multiply the node box's coordinates by this, for `.obj` models. defaults to `1` |
 
-an existing output file is overwritten. `.lua` files are formatted like [`flint format`](../format/) does, with its settings from [flint.toml](../config/).
+an existing output file is overwritten. node box `.lua` files are formatted like [`flint format`](../format/) does, with its settings from [flint.toml](../config/).
 
 ## models to glTF
 
@@ -67,3 +71,23 @@ core.register_node("mymod:table", {
 	-- ...
 })
 ```
+
+## schematics
+
+schematics convert between any of:
+
+* `.mts`, Luanti's schematic files. all versions are read, and version 4 is written
+* `.we`, [WorldEdit](https://content.luanti.org/packages/sfan5/worldedit/)'s `//save` files. all versions are read, and version 5 is written
+* `.zip`, [blockexchange](https://content.luanti.org/packages/BuckarooBanzay/blockexchange/)'s `/bx_save_local` files, from the world's `bxschems` folder. `/bx_load_local <name>` loads `<name>.zip` from there, so name it with only letters, digits, `_`, `.` and `-`
+* `.lua`, [aaschems](https://content.luanti.org/packages/Warr1024/aaschems/)' ASCII art, a schematic you can read and edit as text
+
+not all formats support all features, so some may be lost in conversion.
+
+| | `.mts` | `.we` | `.lua` | `.zip` |
+|---|---|---|---|---|
+| node probabilities, layer probabilities | ✓ | | ✓ | |
+| per node force placement | ✓ | | ✓ | |
+| metadata, e.g. chest inventories and sign text | | ✓ | | ✓ |
+| leaving what's there anywhere | ✓ | ✓ | ✓ | only whole 16x16x16 parts |
+
+WorldEdit places every node it saved, replacing what's there, and doesn't save air. so from `.we`, its air replaces what's there, and other nodes do when `force_placement` is passed to `core.place_schematic`. to `.we`, air that wouldn't replace anything is left out. blockexchange is the same, except that it places whole 16x16x16 parts, leaving out only parts with nothing but air. so to `.zip`, any spot in a part that would leave what's there becomes air. light (`param1`) isn't kept, as Luanti works it out again, and neither are blockexchange's node timers.
