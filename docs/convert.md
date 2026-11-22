@@ -1,5 +1,6 @@
 ---
 title: Convert
+editURL: https://github.com/luanti-org/flint/edit/master/docs/convert.md
 ---
 
 converts from one format to another deterined by the extensions of the input and output:

@@ -1,5 +1,6 @@
 ---
 title: Lint
+editURL: https://github.com/luanti-org/flint/edit/master/docs/lint.md
 ---
 
 calls [selene](https://github.com/Kampfkarren/selene)

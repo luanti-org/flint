@@ -1,5 +1,6 @@
 ---
 title: Generate
+editURL: https://github.com/luanti-org/flint/edit/master/docs/generate.md
 ---
 
 creates/updates a package's files from it's  source code and conf files. existing files are updated, keeping what already exists.

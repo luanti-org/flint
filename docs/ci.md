@@ -1,5 +1,6 @@
 ---
 title: CI
+editURL: https://github.com/luanti-org/flint/edit/master/docs/ci.md
 ---
 
 flint can run in GitHub Actions as an action:

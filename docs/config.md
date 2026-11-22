@@ -1,5 +1,6 @@
 ---
 title: Config
+editURL: https://github.com/luanti-org/flint/edit/master/docs/config.md
 ---
 
 flint reads `flint.toml` from the root of whatever it is run on (`--path`, defaulting to the current directory). the layout loosely follows [biome](https://biomejs.dev/reference/configuration/). every section and key is optional.

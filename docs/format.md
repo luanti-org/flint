@@ -1,5 +1,6 @@
 ---
 title: Format
+editURL: https://github.com/luanti-org/flint/edit/master/docs/format.md
 ---
 
 calls [stylua](https://github.com/JohnnyMorganz/StyLua)

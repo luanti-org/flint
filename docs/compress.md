@@ -1,5 +1,6 @@
 ---
 title: Compress
+editURL: https://github.com/luanti-org/flint/edit/master/docs/compress.md
 ---
 
 losslessly compresses the media in a mod, modpack, game, or texture pack, shrinking files in place:

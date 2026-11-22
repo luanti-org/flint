@@ -1,6 +1,6 @@
 ---
 title: Flint (tool)
-bookCollapseSection: true
+editURL: https://github.com/luanti-org/flint/edit/master/docs/_index.md
 ---
 
 > [!WARNING]
