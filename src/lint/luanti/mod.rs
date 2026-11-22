@@ -20,6 +20,7 @@ mod legacy_physics_override;
 pub(crate) mod minetest_domain;
 mod minetest_global;
 pub(crate) mod missing_settingtype;
+mod unclosed_voxelmanip;
 
 /// the mod a linted file belongs to
 #[derive(Debug, Default)]
@@ -146,6 +147,7 @@ pub fn rules(config: &mut CheckerConfig<toml::Value>) -> Result<Vec<Box<dyn Rule
         Box::new(rule::<minetest_domain::MinetestDomainLint>(minetest_domain::NAME, config)?),
     ];
     rules.push(missing_settingtype::rule(config)?);
+    rules.push(unclosed_voxelmanip::rule(config)?);
     rules.extend(deprecated_function::rules(config)?);
     Ok(rules)
 }
