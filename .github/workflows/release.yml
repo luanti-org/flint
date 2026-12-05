@@ -91,3 +91,54 @@ jobs:
         with:
           files: dist/*
           generate_release_notes: true
+
+  # rolling prerelease under the `dev` tag, updated in place on every push to master
+  dev:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # queue rather than cancel, so a run is never stopped halfway through publishing.
+    # only the newest pending run is kept, so quick pushes still skip the stale ones
+    concurrency:
+      group: dev-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum * > SHA256SUMS
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          title="Development build"
+          notes="Built from $GITHUB_SHA on $(date -u '+%Y-%m-%d %H:%M UTC'). Updated on every push to master, so it may be unstable."
+
+          # point the dev tag at this commit, creating it if needed.
+          # tags pushed with GITHUB_TOKEN don't trigger workflows, so this can't loop
+          if gh api "repos/$GH_REPO/git/ref/tags/dev" > /dev/null 2>&1; then
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/dev" -f sha="$GITHUB_SHA" -F force=true > /dev/null
+          else
+            gh api -X POST "repos/$GH_REPO/git/refs" -f ref=refs/tags/dev -f sha="$GITHUB_SHA" > /dev/null
+          fi
+
+          if ! gh release view dev > /dev/null 2>&1; then
+            gh release create dev --verify-tag --prerelease --title "$title" --notes "$notes"
+          fi
+
+          gh release upload dev dist/* --clobber
+          # drop files from targets that are no longer built
+          gh release view dev --json assets --jq '.assets[].name' | while read -r asset; do
+            [[ -e "dist/$asset" || "$asset" == COMMIT ]] || gh release delete-asset dev "$asset" --yes < /dev/null
+          done
+          # a written COMMIT file marks the build as complete, for `flint update` to compare against
+          echo "$GITHUB_SHA" > COMMIT
+          gh release upload dev COMMIT --clobber
+          gh release edit dev --prerelease --title "$title" --notes "$notes"
