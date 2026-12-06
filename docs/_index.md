@@ -8,6 +8,8 @@ editURL: https://github.com/luanti-org/flint/edit/master/docs/_index.md
 
 flint is a CLI for working on mods, modpacks, games, and texture packs. run it from the package root or pass `--path`.
 
+new to flint? see [getting started](getting-started/) to download a build.
+
 | command | purpose |
 |---|---|
 | [format](format/) | format lua with stylua |
