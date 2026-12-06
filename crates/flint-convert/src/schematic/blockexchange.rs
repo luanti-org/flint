@@ -16,7 +16,7 @@ pub fn read(data: &[u8]) -> Result<Schematic, String> {
     let schema = file("schema.json").ok_or("there's no schema.json, so it isn't a blockexchange schematic")?;
     let schema: Value = serde_json::from_slice(schema).map_err(|e| format!("schema.json: {e}"))?;
     let side = |key: &str| {
-        schema[key].as_u64().map(|n| n as usize).ok_or_else(|| format!("schema.json: `{key}` isn't a size"))
+        whole(&schema[key]).and_then(|n| usize::try_from(n).ok()).ok_or_else(|| format!("schema.json: `{key}` isn't a size"))
     };
     let mut schematic = Schematic::new([side("size_x")?, side("size_y")?, side("size_z")?])?;
     let mut palette = Palette::new(std::mem::take(&mut schematic.names));
@@ -33,12 +33,12 @@ pub fn read(data: &[u8]) -> Result<Schematic, String> {
 fn read_part(schematic: &mut Schematic, palette: &mut Palette, part: &[u8]) -> Result<(), String> {
     let part: Value = serde_json::from_slice(part).map_err(|e| e.to_string())?;
     let field = |key: &str| part[key].as_str().ok_or_else(|| format!("`{key}` isn't a string"));
-    let offset = ["offset_x", "offset_y", "offset_z"].map(|key| part[key].as_i64());
+    let offset = ["offset_x", "offset_y", "offset_z"].map(|key| whole(&part[key]));
     let [Some(ox), Some(oy), Some(oz)] = offset else { return Err("the offset isn't whole numbers".to_string()) };
 
     let metadata = inflate(&base64_decode(field("metadata")?)?, None)?;
     let metadata: Value = serde_json::from_slice(&metadata).map_err(|e| format!("metadata: {e}"))?;
-    let size = ["x", "y", "z"].map(|axis| metadata["size"][axis].as_u64().map(|n| n as usize));
+    let size = ["x", "y", "z"].map(|axis| whole(&metadata["size"][axis]).and_then(|n| usize::try_from(n).ok()));
     let [Some(sx), Some(sy), Some(sz)] = size else { return Err("the metadata has no size".to_string()) };
     let origin = [ox, oy, oz];
     let fits = (0..3).all(|axis| {
@@ -51,7 +51,7 @@ fn read_part(schematic: &mut Schematic, palette: &mut Palette, part: &[u8]) -> R
 
     let mut ids = std::collections::HashMap::new();
     for (name, id) in metadata["node_mapping"].as_object().ok_or("the metadata has no node_mapping")? {
-        let id = id.as_i64().ok_or_else(|| format!("`{name}`'s id isn't a number"))?;
+        let id = whole(id).ok_or_else(|| format!("`{name}`'s id isn't a number"))?;
         ids.insert(id + 32768, palette.id(name)?);
     }
 
@@ -89,6 +89,11 @@ fn read_part(schematic: &mut Schematic, palette: &mut Palette, part: &[u8]) -> R
     Ok(())
 }
 
+/// a whole number, which luanti's `write_json` writes as a float like `16.0`
+fn whole(value: &Value) -> Option<i64> {
+    value.as_i64().or_else(|| value.as_f64().filter(|n| n.fract() == 0.0 && n.abs() < 1e15).map(|n| n as i64))
+}
+
 fn parse_pos(pos: &str) -> Option<[usize; 3]> {
     let inner = pos.trim().strip_prefix('(')?.strip_suffix(')')?;
     let numbers: Vec<usize> = inner.split(',').map(|n| n.trim().parse().ok()).collect::<Option<_>>()?;
@@ -98,7 +103,7 @@ fn parse_pos(pos: &str) -> Option<[usize; 3]> {
 fn read_meta(meta: &Value) -> Meta {
     let text = |v: &Value| match v {
         Value::String(s) => Some(s.clone()),
-        Value::Number(n) => Some(n.to_string()),
+        Value::Number(n) => Some(whole(v).map_or_else(|| n.to_string(), |n| n.to_string())),
         _ => None,
     };
     let mut result = Meta::default();
@@ -370,6 +375,29 @@ mod tests {
         assert_eq!(back.nodes[0].prob, 0);
         assert_eq!(back.name(&back.nodes[16]), "air");
         assert_eq!(back.name(&back.nodes[17]), "default:stone");
+    }
+
+    #[test]
+    fn reads_whole_numbers_written_as_floats() {
+        let schema = json!({"size_x": 1.0, "size_y": 1.0, "size_z": 2.0});
+        let mut data: Vec<u8> = [545i64, 126].iter().flat_map(|id| ((id + 32768) as u16).to_be_bytes()).collect();
+        data.extend([15, 15, 0, 4]);
+        let metadata = json!({"metadata": {"timers": null}, "node_mapping": {"air": 126.0, "default:water": 545.0}, "size": {"x": 1.0, "y": 1.0, "z": 2.0}});
+        let part = json!({
+            "offset_x": 0, "offset_y": 0, "offset_z": 0,
+            "data": base64_encode(&deflate(&data).unwrap()).trim_end_matches('='),
+            "metadata": base64_encode(&deflate(metadata.to_string().as_bytes()).unwrap()).trim_end_matches('='),
+        });
+        let zip = zip::write(&[
+            ("schema.json".into(), schema.to_string().into_bytes()),
+            ("schemapart_0_0_0.json".into(), part.to_string().into_bytes()),
+        ])
+        .unwrap();
+        let s = read(&zip).unwrap();
+        assert_eq!(s.size, [1, 1, 2]);
+        assert_eq!(s.name(&s.nodes[s.index([0, 0, 0])]), "default:water");
+        assert_eq!(s.nodes[s.index([0, 0, 1])].param2, 4);
+        assert!(s.nodes[s.index([0, 0, 1])].force);
     }
 
     #[test]
