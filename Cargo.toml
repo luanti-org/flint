@@ -13,14 +13,19 @@ gltf-json = { version = "1.4.1", features = ["names"] }
 ignore = "0.4"
 # already in via oxipng, direct for schematics
 libdeflater = "1.26"
+lzma-rs = "0.3.0"
 optivorbis = "0.3"
 oxipng = { version = "10.2", default-features = false, features = ["parallel"] }
 polib = "0.3"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 selene-lib = { git = "https://github.com/Kampfkarren/selene", tag = "0.32.0", default-features = false, features = ["luajit"] }
+self-replace = "1.5.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.11.3"
 stylua = { version = "2.6", default-features = false, features = ["luajit"] }
 toml = "0.7"
+ureq = { version = "3.6.0", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
 
 # smaller release binaries. panic stays as unwind since panic_guard relies on catch_unwind
 [profile.release]

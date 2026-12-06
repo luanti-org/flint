@@ -16,5 +16,6 @@ flint is a CLI for working on mods, modpacks, games, and texture packs. run it f
 | [generate](generate/) | create/update package files from source and conf files |
 | [convert](convert/) | convert models and translations between formats |
 | [compress](compress/) | losslessly shrink png and ogg files |
+| [update](update/) | install the newest development build |
 
 see [config](config/) for `flint.toml` and [CI](ci/) for running in GitHub Actions.

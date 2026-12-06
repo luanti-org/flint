@@ -10,6 +10,8 @@ fn main() {
         "cargo:rustc-env=FLINT_GIT_HASH={}",
         hash.as_deref().unwrap_or("unknown")
     );
+    // `flint update` downloads the release archive named after this
+    println!("cargo:rustc-env=FLINT_TARGET={}", std::env::var("TARGET").unwrap());
 }
 
 fn git_dir() -> Option<PathBuf> {

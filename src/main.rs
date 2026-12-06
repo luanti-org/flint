@@ -12,6 +12,7 @@ mod generate;
 mod lint;
 mod panic_guard;
 mod parsers;
+mod update;
 
 #[cfg(target_env = "musl")]
 #[global_allocator]
@@ -69,10 +70,27 @@ enum Commands {
         #[arg(long)]
         scale: Option<f64>,
     },
+    /// Replace this flint with the newest development build, from the `dev` GitHub release
+    Update {
+        /// Don't update, fail if a newer build is available
+        #[arg(long)]
+        check: bool,
+        /// Download and install the dev build even if this one is up to date
+        #[arg(long)]
+        force: bool,
+    },
 }
 
 fn main() {
     let cli = Cli::parse();
+
+    if let Commands::Update { check, force } = cli.command {
+        if let Err(e) = update::run(check, force) {
+            eprintln!("error: {e}");
+            std::process::exit(1);
+        }
+        return;
+    }
 
     if let Err(e) = std::env::set_current_dir(&cli.path) {
         eprintln!("error: cannot enter {}: {e}", cli.path.display());
@@ -102,6 +120,7 @@ fn main() {
         Commands::Compress { check } => compress::run(&config, check),
         Commands::Generate { files, check } => generate::run(&config, &files, check),
         Commands::Convert { input, output, scale } => convert::run(&config, &input, &output, scale),
+        Commands::Update { .. } => unreachable!("handled before loading the config"),
     };
 
     if let Err(e) = result {

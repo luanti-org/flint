@@ -10,7 +10,7 @@ pub(crate) mod b3d;
 pub(crate) mod build;
 pub(crate) mod gltf;
 mod nodebox;
-mod schematic;
+pub(crate) mod schematic;
 mod x;
 
 const SUPPORTED: &str = "`.b3d` and `.x` to `.gltf` or `.glb`, `.obj` to a node box `.lua`, `.tr` to `.po`, and schematics between `.mts`, `.we`, aaschems `.lua` and blockexchange `.zip`";
