@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use libdeflater::{CompressionLvl, Compressor, DecompressionError, Decompressor};
+use crate::deflate::{CompressionLvl, Compressor, DecompressionError, Decompressor};
 
 use super::{ALWAYS, Node, Schematic, node_count};
 

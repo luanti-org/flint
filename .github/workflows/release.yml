@@ -26,7 +26,7 @@ jobs:
           - { target: aarch64-apple-darwin, os: macos-latest }
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -65,17 +65,65 @@ jobs:
           path: ${{ steps.package.outputs.file }}
           if-no-files-found: error
 
+  # flint-convert for the browser, e.g. workbench.luanti.org: the .wasm and its JS glue from wasm-bindgen, as an ES module
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: wasm32-unknown-unknown
+
+      # the wasm-bindgen CLI must be the same version as the wasm-bindgen crate in Cargo.lock
+      - name: Versions
+        id: versions
+        run: |
+          metadata=$(cargo metadata --locked --format-version 1)
+          echo "flint=$(jq -r '.packages[] | select(.name == "flint") | .version' <<< "$metadata")" >> "$GITHUB_OUTPUT"
+          echo "bindgen=$(jq -r '.packages[] | select(.name == "wasm-bindgen") | .version' <<< "$metadata")" >> "$GITHUB_OUTPUT"
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@${{ steps.versions.outputs.bindgen }}
+
+      - name: Build
+        run: cargo build --locked -p flint-convert-wasm --profile wasm --target wasm32-unknown-unknown
+
+      - name: Package
+        run: |
+          name=flint-convert-wasm
+          wasm-bindgen target/wasm32-unknown-unknown/wasm/flint_convert_wasm.wasm --target web --remove-name-section --remove-producers-section --out-dir "$name"
+          cp README.md LICENSE "$name/"
+          jq -n --arg version "${{ steps.versions.outputs.flint }}" '{
+            name: "flint-convert-wasm",
+            version: $version,
+            description: "flint convert for the browser",
+            license: "SEE LICENSE IN LICENSE",
+            type: "module",
+            main: "flint_convert_wasm.js",
+            types: "flint_convert_wasm.d.ts"
+          }' > "$name/package.json"
+          tar -czf "$name.tar.gz" "$name"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flint-convert-wasm
+          path: flint-convert-wasm.tar.gz
+          if-no-files-found: error
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, wasm]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check tag matches Cargo.toml version
         run: |
-          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')
+          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "flint") | .version')
           if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
             echo "::error::tag $GITHUB_REF_NAME does not match Cargo.toml version $version"
             exit 1
@@ -95,7 +143,7 @@ jobs:
   # rolling prerelease under the `dev` tag, updated in place on every push to master
   dev:
     if: github.repository == 'luanti-org/flint' && github.event_name == 'push' && github.ref == 'refs/heads/master'
-    needs: build
+    needs: [build, wasm]
     runs-on: ubuntu-latest
     permissions:
       contents: write

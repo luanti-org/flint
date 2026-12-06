@@ -288,8 +288,9 @@ impl<'a> Reader<'a> {
     }
 }
 
-#[cfg(test)]
-pub(crate) mod tests {
+#[cfg(any(test, feature = "test-util"))]
+pub mod tests {
+    #[cfg(test)]
     use super::*;
 
     /// builds b3d files for tests

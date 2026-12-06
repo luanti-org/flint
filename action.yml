@@ -24,7 +24,7 @@ runs:
       run: |
         cd "$GITHUB_ACTION_PATH"
         if command -v sha256sum > /dev/null; then sum=sha256sum; else sum="shasum -a 256"; fi
-        hash=$(find Cargo.toml Cargo.lock src -type f | LC_ALL=C sort | xargs $sum | $sum | cut -c1-16)
+        hash=$(find Cargo.toml Cargo.lock src crates -type f | LC_ALL=C sort | xargs $sum | $sum | cut -c1-16)
         echo "hash=$hash" >> "$GITHUB_OUTPUT"
 
     - name: Cache flint

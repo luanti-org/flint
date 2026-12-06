@@ -10,7 +10,7 @@ use sha2::{Digest, Sha256};
 use ureq::Agent;
 use ureq::tls::{TlsConfig, TlsProvider};
 
-use crate::convert::schematic::zip;
+use flint_convert::schematic::zip;
 
 const RELEASE_URL: &str = "https://github.com/luanti-org/flint/releases/download/dev";
 const CURRENT: &str = env!("FLINT_GIT_HASH");

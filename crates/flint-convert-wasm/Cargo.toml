@@ -1,0 +1,14 @@
+[package]
+name = "flint-convert-wasm"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "flint-convert for the browser, through wasm-bindgen"
+
+# only the .wasm, not a Rust library
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+flint-convert = { path = "../flint-convert" }
+wasm-bindgen = "0.2"

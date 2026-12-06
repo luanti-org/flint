@@ -1,6 +1,6 @@
 //! blockexchange support
 
-use libdeflater::{CompressionLvl, Compressor, Decompressor, crc32};
+use crate::deflate::{CompressionLvl, Compressor, Decompressor, crc32};
 
 const LOCAL_HEADER: &[u8; 4] = b"PK\x03\x04";
 const CENTRAL_HEADER: &[u8; 4] = b"PK\x01\x02";

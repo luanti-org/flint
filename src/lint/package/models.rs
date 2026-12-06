@@ -11,7 +11,6 @@ use full_moon::visitors::Visitor;
 
 use super::{Fix, Problem, list_dir};
 use crate::content_type::{self, ContentType};
-use crate::convert;
 use crate::lint::luanti::{ModInfo, Version};
 
 pub const B3D_NAME: &str = "luanti_legacy_b3d_model";
@@ -104,7 +103,7 @@ fn convert(path: &Path, extension: &str, min_version: Option<Version>, lua: &[Lu
     }
 
     let data = fs::read(path).map_err(|e| format!("it can't be read: {e}"))?;
-    let (model, mut warnings) = convert::read(extension, &data).map_err(|e| format!("it can't be read: {e}"))?;
+    let (model, mut warnings) = flint_convert::read(extension, &data).map_err(|e| format!("it can't be read: {e}"))?;
     let (converted, more) = model.finish().map_err(|e| format!("it can't be converted: {e}"))?;
     warnings.extend(more);
     // static b3d and x node meshes are 1 unit per node, but glTF ones 10. entities are 10 for both
@@ -209,7 +208,7 @@ fn walk(dir: &Path, extension: &str, skipped: &[char]) -> Result<Vec<PathBuf>, S
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::parsers::b3d::tests::b3d;
+    use flint_convert::parsers::b3d::tests::b3d;
 
     /// a mesh with a bone and a keyframe
     fn animated() -> Vec<u8> {

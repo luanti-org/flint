@@ -3,16 +3,20 @@ name = "flint"
 version = "0.1.0"
 edition = "2024"
 
+[workspace]
+members = ["crates/flint-convert", "crates/flint-convert-wasm"]
+# the wasm crate is only built for wasm32
+default-members = [".", "crates/flint-convert"]
+
 [dependencies]
 clap = { version = "4.6.7", features = ["derive"] }
 codespan = "0.11"
 codespan-reporting = "0.11"
+flint-convert = { path = "crates/flint-convert" }
 full_moon = { version = "3.0", features = ["luajit"] }
 globset = "0.4"
 gltf-json = { version = "1.4.1", features = ["names"] }
 ignore = "0.4"
-# already in via oxipng, direct for schematics
-libdeflater = "1.26"
 lzma-rs = "0.3.0"
 optivorbis = "0.3"
 oxipng = { version = "10.2", default-features = false, features = ["parallel"] }
@@ -28,6 +32,9 @@ toml = "0.7"
 ureq = { version = "3.6.0", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
 
 # smaller release binaries. panic stays as unwind since panic_guard relies on catch_unwind
+[dev-dependencies]
+flint-convert = { path = "crates/flint-convert", features = ["test-util"] }
+
 [profile.release]
 lto = "fat"
 codegen-units = 1
@@ -36,3 +43,10 @@ strip = true
 # musl's allocator is slow under oxipng's multithreaded compression
 [target.'cfg(target_env = "musl")'.dependencies]
 mimalloc = "0.1"
+
+# the browser build of flint-convert: `cargo build -p flint-convert-wasm --profile wasm --target wasm32-unknown-unknown`
+[profile.wasm]
+inherits = "release"
+opt-level = "z"
+panic = "abort"
+strip = "debuginfo"

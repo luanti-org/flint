@@ -186,7 +186,7 @@ pub fn write(schematic: &Schematic) -> Result<(Vec<u8>, Vec<String>), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::convert::schematic::Meta;
+    use crate::schematic::Meta;
 
     const SAMPLE: &str = r#"return {
 	nodes = {

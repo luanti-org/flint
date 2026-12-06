@@ -1,0 +1,23 @@
+[package]
+name = "flint-convert"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "flint's file conversions: models to glTF, obj to node boxes, .tr to .po and schematics, bytes in and bytes out"
+
+[features]
+# `parsers::b3d::tests`, for building `.b3d` files in other crates' tests
+test-util = []
+
+[dependencies]
+gltf-json = { version = "1.4.1", features = ["names"] }
+polib = "0.3"
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+libdeflater = "1.26"
+
+# libdeflate is C, which needs a wasm C toolchain, so wasm gets pure Rust deflate
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+crc32fast = "1.4"
+miniz_oxide = { version = "0.8", features = ["with-alloc"] }

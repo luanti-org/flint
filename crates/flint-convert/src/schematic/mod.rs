@@ -10,7 +10,7 @@ mod blockexchange;
 mod lua;
 mod mts;
 mod we;
-pub(crate) mod zip;
+pub mod zip;
 
 const MAX_SIDE: usize = i16::MAX as usize;
 const MAX_NODES: usize = 1 << 27;

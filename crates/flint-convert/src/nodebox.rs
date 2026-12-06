@@ -107,7 +107,7 @@ fn number(n: f64) -> String {
 mod tests {
     use super::*;
 
-    const TABLE: &str = include_str!("../../samplemods/models/models/models_table.obj");
+    const TABLE: &str = include_str!("../../../samplemods/models/models/models_table.obj");
 
     fn boxes(lua: &str) -> Vec<&str> {
         lua.lines().filter(|l| l.starts_with("\t\t{")).map(|l| l.trim().trim_end_matches(',')).collect()
@@ -141,7 +141,7 @@ mod tests {
 
     #[test]
     fn sample_mod_node_box_is_up_to_date() {
-        let lua = include_str!("../../samplemods/models/models/models_table.lua");
+        let lua = include_str!("../../../samplemods/models/models/models_table.lua");
         assert_eq!(convert(TABLE, 1.0).unwrap(), lua.replace("\r\n", "\n"));
     }
 

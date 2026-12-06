@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use libdeflater::{CompressionLvl, Compressor, DecompressionError, Decompressor};
+use crate::deflate::{CompressionLvl, Compressor, DecompressionError, Decompressor};
 use serde_json::{Map, Value, json};
 
 use super::{ALWAYS, Meta, Node, Palette, Schematic, zip};

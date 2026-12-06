@@ -5,7 +5,7 @@ pub(crate) mod legacy_txt;
 pub(crate) mod junk_files;
 mod minetest_domain;
 mod models;
-pub(crate) mod plural_forms;
+pub(crate) use flint_convert::plural_forms;
 pub(crate) mod translations;
 
 use std::fs;

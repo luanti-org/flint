@@ -639,8 +639,8 @@ pub fn matrix(stored: [f32; 16]) -> Mat {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::convert::gltf::base64;
-    use crate::convert::{b3d, x};
+    use crate::gltf::base64;
+    use crate::{b3d, x};
     use serde_json::{Value, json};
     use crate::parsers::b3d::tests::{Writer, b3d};
 
@@ -954,12 +954,12 @@ mod tests {
 
     #[test]
     fn sample_robot_keeps_its_rest_pose_and_is_up_to_date() {
-        let (model, warnings) = x::read(include_bytes!("../../samplemods/xtest/models/xtest_robot.x")).unwrap();
+        let (model, warnings) = x::read(include_bytes!("../../../samplemods/xtest/models/xtest_robot.x")).unwrap();
         assert!(warnings.is_empty(), "{warnings:?}");
         let gltf = convert_ok(&model);
         assert_skin_keeps_rest_pose(&gltf, &model);
         assert_eq!(gltf.json["animations"][0]["channels"].as_array().unwrap().len(), 3);
-        assert!(gltf.gltf.to_glb() == include_bytes!("../../samplemods/xtest/models/xtest_robot.glb"), "run `flint convert` on it again");
+        assert!(gltf.gltf.to_glb() == include_bytes!("../../../samplemods/xtest/models/xtest_robot.glb"), "run `flint convert` on it again");
     }
 
     #[test]

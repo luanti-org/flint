@@ -1,16 +1,12 @@
 //! parsers for luanti stuff
 
-pub mod b3d;
 pub mod depends_txt;
 pub mod description_txt;
 pub mod mod_conf;
 pub mod settings;
 pub mod settingtypes_txt;
-pub mod tr;
 
-fn normalize(text: &str) -> String {
-    text.trim_start_matches('\u{feff}').replace("\r\n", "\n")
-}
+pub use flint_convert::parsers::{normalize, tr};
 
 pub fn edit_normalized(text: &str, edit: impl FnOnce(String) -> String) -> String {
     let edited = edit(normalize(text));
